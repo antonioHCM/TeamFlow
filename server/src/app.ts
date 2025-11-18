@@ -1,19 +1,16 @@
+// server/src/app.ts
 import express from 'express';
-import helmet from 'helmet';
-import morgan from 'morgan';
 import cors from 'cors';
-import routes from './routes';
+import { connection } from 'mongoose';
 
 const app = express();
+app.use(cors());
+app.use(express.json());
 
-// Middleware stack — executed in order for each incoming request
-app.use(helmet()); // security headers
-app.use(morgan('dev')); // logging
-app.use(cors({ origin: 'http://localhost:5173', credentials: true })); // allow dev client
-app.use(express.json()); // parse JSON bodies
-
-app.use('/api', routes);
-
-app.get('/', (_req, res) => res.json({ message: 'TeamFlow API' }));
+app.get('/api/health', (_req, res) => {
+  const state = connection.readyState; // 0 disconnected, 1 connected
+  const map: Record<number, string> = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
+  res.json({ status: 'ok', db: { state, stateText: map[state], host: connection.host || null } });
+});
 
 export default app;
